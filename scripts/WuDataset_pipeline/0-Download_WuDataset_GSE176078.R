@@ -11,7 +11,11 @@
 # NCBI GEO always stores supplementary files in this predictable FTP structure.
 # --- Set parameters ---
 geo_accession <- "GSE176078"
-ftp_base_url <- paste0("ftp://ftp.ncbi.nlm.nih.gov/geo/series/GSE176nnn/", geo_accession, "/suppl/")
+# Extract first 3 letters and first 3 numbers
+parent_dir_pattern <- substr(geo_accession, 1, 6)
+parent_dir <- paste0(parent_dir_pattern,"nnn/")
+# Build URL
+ftp_base_url <- paste0("ftp://ftp.ncbi.nlm.nih.gov/geo/series/",parent_dir, geo_accession, "/suppl/")
 file_name <- "GSE176078_Wu_etal_2021_BRCA_scRNASeq.tar.gz"
 
 # --- Set output directory ---

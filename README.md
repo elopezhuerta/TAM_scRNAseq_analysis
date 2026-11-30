@@ -9,17 +9,32 @@ Additionally, an example pipeline is provided for a normal mammary tissue datase
 
 ## Project Structure
 
-- `scripts/`: Analysis scripts organized by theme and processing component.
-  - `in_process/`: Modular scripts used for cross-dataset analysis and development.
-  - `WuDataset_pipeline/`: Full reproducible pipeline for the **Wu BRCA scRNA-seq dataset** (main dataset of the study).
-  - `example_pipeline_Twigger/`: Example pipeline for an additional dataset used in the study (**Twigger normal mammary tissue**, E-MTAB series).
-- `data/`: Input data and downloaded datasets.
-  - `Twigger_Downloads/`: Downloads from ArrayExpress (E-MTAB studies).
-  - `Wu_downloads_GSE176078/`: Downloads from GEO (GSE176078).
-- `results/`: Processed results, figures, and tables.
-  - `seurat_objects/`: Processed Seurat objects, organized by dataset (`WuDataset/`, `TwiggerDataset/`).
-  - `figures/`: Figures generated during manual annotation and refinement.
-  - `tables/`: Supplementary tables.
+```
+TAM_scRNAseq_analysis/
+├── data/                                             # Input data and downloaded datasets
+│   ├── Twigger_Downloads/                            # Downloads from ArrayExpress (E-MTAB studies)
+│   └── Wu_downloads_GSE176078/                       # Downloads from GEO (GSE176078)
+├── results/                                          # Processed results, figures, and tables
+│   ├── figures/                                      # Figures generated during the analyses
+│   │   ├── annotation_plots/                         # Plots from cell type annotation
+│   │   └── manuscript/                               # Figures used in the manuscript
+│   ├── seurat_objects/                               # Processed Seurat objects, organized by dataset
+│   │   ├── TwiggerDataset/                           # Twigger normal mammary tissue
+│   │   ├── WuDataset/                                # Wu BRCA dataset
+│   │   └── WuTAM_analysis/                           # TAM-focused analysis of the Wu dataset
+│   └── tables/                                       # Supplementary tables
+└── scripts/                                          # Analysis scripts by theme and processing component
+    ├── In_process/                                   # Scripts used to run the code locally, but still in progress
+    │   ├── 1-QC Clustering Annotation Cleaning/      # QC, clustering, annotation and cleaning
+    │   ├── 2-TAM Modules/                            # Signature discovery and scoring and TAM
+    │   ├── 3-Infiltration scores/                    # Signature scores in other tumor-infiltrating cell populations 
+    │   ├── 4-Across tissues/                         # Analysis across blood (monocytes) and non tumoral tissue (tissue macrophages) 
+    │   ├── 5-Tissue vs Mono/                         # Pathways enriched in monocytes vs tissue macrophages
+    │   └── 6-TCGA analysis/                          # Deconvolution and survival analysis
+    ├── WuDataset_pipeline/                           # Full reproducible pipeline for Wu BRCA (main dataset)
+    ├── WuTAM_Modules/                                # Scripts focused on singnature discovery and scoring in TAM (wu dataset)
+    └── example_pipeline_Twigger/                     # Example pipeline processing extra datasets
+```
 
 ---
 
@@ -51,7 +66,7 @@ This pipeline follows the same overall structure:
 
 ## Notes
 
-- The `scripts/in_process/` folder contains additional modular scripts used in advanced analyses (e.g. TAM modules, infiltration scores, cross-tissue comparisons, etc.).
+- The `scripts/In_process/` folder contains additional modular scripts used in advanced analyses (e.g. TAM modules, infiltration scores, cross-tissue comparisons, etc.).
 - The `figures/` and `tables/` folders contain figures and tables used in the final manuscript.
 - All pipelines are organized for reproducibility and were used to generate key results reported in the study.
 
