@@ -25,7 +25,6 @@ TAM_scRNAseq_analysis/
 │   └── tables/                                       # Supplementary tables
 └── scripts/                                          # Analysis scripts by theme and processing component
     ├── In_process/                                   # Scripts used to run the code locally, but still in progress
-    │   ├── 1-QC Clustering Annotation Cleaning/      # QC, clustering, annotation and cleaning
     │   ├── 2-TAM Modules/                            # Signature discovery and scoring and TAM
     │   ├── 3-Infiltration scores/                    # Signature scores in other tumor-infiltrating cell populations 
     │   ├── 4-Across tissues/                         # Analysis across blood (monocytes) and non tumoral tissue (tissue macrophages) 

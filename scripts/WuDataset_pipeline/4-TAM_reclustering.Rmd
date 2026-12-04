@@ -1,4 +1,3 @@
-
 ---
 title: "TAMs Reclustering and Signature Analysis"
 author: "elopezhuerta"
@@ -19,6 +18,7 @@ This R Markdown document processes the TAMs from Wu BRCA dataset by selecting an
 library(Seurat)
 library(RColorBrewer)
 library(ggplot2)
+library(plyr)
 library(dplyr)
 library(tibble)
 library(stringr)
@@ -26,7 +26,6 @@ library(gridExtra)
 library(org.Hs.eg.db)
 library(limma)
 library(cowplot)
-library(plyr)
 ```
 
 # Load Input Data
@@ -94,7 +93,7 @@ for (ii in seq_along(Merg_list)) {
   Merg_list[[ii]] <- NormalizeData(Merg_list[[ii]], verbose = FALSE)
   Merg_list[[ii]] <- FindVariableFeatures(Merg_list[[ii]], selection.method = "vst", nfeatures = 2000, verbose = FALSE)
 }
-# FResh clustering
+# Fresh clustering
 Merg.anchors <- FindIntegrationAnchors(object.list = Merg_list, dims = 1:30)
 Merg.anchors <- IntegrateData(anchorset = Merg.anchors, dims = 1:30)
 DefaultAssay(Merg.anchors) <- "integrated"
@@ -140,11 +139,10 @@ path_enrich<-function(i){
   #enrichment with GO and KEGG databases
   goRest<-goana(color$EntrezID, species="Hs")
   k<-kegga(color$EntrezID, species="Hs")
-  #A?adiendo nombre largo a KEGG
   k$ID<-stringr::str_remove_all(rownames(k),"path:")
   k$Pathway<-NULL
   k<-left_join(k,PathDF, by="ID")
-  #Dejandola en rownames (donde estaban)
+  # Resetting rownames position
   k<-column_to_rownames(k, var="ID")
   #Sorting pathways with pval<0.01 in both databases (GO/KEGG)
   goSort<-goRest%>%
@@ -154,7 +152,7 @@ path_enrich<-function(i){
     filter(P.DE<0.01)%>%
     arrange(P.DE)
   KEGGSort$Ont<-rep("KEGG",nrow(KEGGSort))
-  #Re ordenando columnas de KEGGSort
+  #Re ordering KEGGSort columns
   KEGGSort<-KEGGSort[,order(match(colnames(KEGGSort),c("Pathway","Ont","N","DE","P.DE")))]
   colnames(KEGGSort)<-colnames(goSort)
   pathways<-rbind(goSort,KEGGSort)
@@ -188,7 +186,6 @@ D<-do.call("rbind",DF_list)
 
 #Separating GO results from KEGG
 DL<-group_split(D, Ont)
-library(ggplot2)
 #Colour palette
 paleta<-RColorBrewer::brewer.pal(9, "Greens")[2:9]
 #Choose database to creat graph

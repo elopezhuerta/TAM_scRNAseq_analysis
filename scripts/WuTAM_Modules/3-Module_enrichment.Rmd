@@ -1,0 +1,129 @@
+---
+title: "Module-associated signature enrichment in TAMs (GSVA)"
+author: "elopezhuerta"
+date: "2024-05-08"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+# For reproducibility
+set.seed(123)
+options(stringsAsFactors = FALSE)
+```
+
+# Workflow
+This document scores the module-associated signatures defined in the Wu TAM
+(`BestGenes`, obtained in `2-Module_sorting_filtering.Rmd`) in every individual
+TAM, using Gene Set Variation Analysis (GSVA). The steps are:
+
+1. Load the TAM Seurat object and the gene signatures.
+2. Filter the expression matrix: remove uninformative genes (mitochondrial,
+   ribosomal, ORF and clone-based names) and genes expressed in very few cells.
+3. Check how much of each signature remains after filtering.
+4. Calculate one GSVA enrichment score per signature and per cell.
+5. Format and save the cell-by-signature score table for downstream analyses.
+
+# Load Libraries
+```{r libraries}
+library(Seurat)
+library(GSVA)
+```
+
+# Choose the dataset and load the data
+`dataset` defines which TAM object is scored. Signatures are always loaded from
+the Wu analysis, regardless of the dataset chosen. All outputs are saved with
+the dataset name as prefix, so results from both datasets can coexist.
+
+```{r load_data}
+# Folder with the Wu TAM objects and signatures (output of the previous scripts)
+save_path <- "results/seurat_objects/WuTAM_analysis/"
+
+# Seurat object containing only TAMs from the selected dataset
+TAMs <- readRDS(paste0(save_path, "WuTAMs.rds"))
+
+# Final signatures (named list of gene vectors): intersecting signatures
+# plus rescued modules, generated in 2-Module_sorting_filtering.Rmd
+BestGenes <- readRDS(paste0(save_path, "BestGenes.rds"))
+
+cat("Wu Dataset:", "\n")
+cat("Cells:", ncol(TAMs), "| Signatures:", paste(names(BestGenes), collapse = ", "), "\n")
+```
+
+# Matrix expressionpreparation
+GSVA works on a gene-by-cell matrix of normalized expression. We use the
+log-normalized values stored in the `data` slot of the RNA assay.
+
+```{r get_expression}
+datExpr <- GetAssayData(TAMs, assay = "RNA", slot = "data")
+```
+
+## Removing uninformative genes
+Some gene are mostly technical or not informative, and can dominate rankings within a cell. Excluding these genes also save RAM. The following patterns
+are excluded:
+
+| Pattern | Genes removed |
+|---|---|
+| `RP[0-9]` | Clone-based names (e.g. RP11-...) |
+| `^MT` | Mitochondrial genes (MT-...) |
+| four consecutive digits | Clone-based names and predicted genes (e.g. AC012345) |
+| `^RPL`, `^RPS` | Ribosomal proteins |
+| `[0-9]orf[0-9]` | Open reading frames (e.g. C1orf56) |
+| `^ATP` | ATP synthase subunits |
+
+```{r remove_genes}
+bad_patterns <- c("RP[0-9]|^MT|[0-9][0-9][0-9][0-9]|^RPL|^RPS|[0-9]orf[0-9]|^ATP")
+
+kept_genes <- rownames(datExpr)[!grepl(bad_patterns, rownames(datExpr))]
+datExpr <- datExpr[kept_genes, ]
+
+cat("Genes after removing uninformative families:", nrow(datExpr), "\n")
+```
+
+## Removing lowly expressed genes
+Genes detected in less than 5% of the TAMs (i.e. with zero expression in more
+than 95% of the cells) are removed, since their scores would be driven by noise.
+
+```{r filter_low_expression}
+fraction_zeros <- rowSums(datExpr == 0) / ncol(datExpr)
+datExpr <- datExpr[fraction_zeros < 0.95, ]
+
+cat("Genes after expression filter:", nrow(datExpr), "\n")
+```
+
+# Enrichment scores with GSVA
+GSVA estimates, for each cell, how much a gene set is enriched relative to the
+rest of the genes in that same cell, producing one score per signature and per
+cell. The Gaussian kernel (default) is appropriate for continuous,
+log-normalized expression values. The result is a signature-by-cell matrix.
+
+```{r gsva}
+TAM_enrich <- as.data.frame(gsva(datExpr, BestGenes, 
+                                 method = "gsva", 
+                                 parallel.sz = 1))
+```
+
+# Format and save scores
+The matrix is transposed so that rows are cells and columns are signatures
+(matching the layout of a Seurat metadata table), and each column is renamed
+with the suffix `_score`.
+
+```{r format_scores}
+ES_DF <- as.data.frame(t(TAM_enrich))
+colnames(ES_DF) <- paste(colnames(ES_DF), "score", sep = "_")
+
+head(ES_DF)
+```
+
+The scores are saved as a separate data frame, indexed by cell barcode, so they
+can be added to the Seurat object or merged with other metadata in downstream
+steps.
+
+```{r save_scores}
+saveRDS(ES_DF, file = paste0(save_path, "DF_ES_TAM.rds"))
+```
+
+# Session information
+```{r session_info}
+sessionInfo()
+```
